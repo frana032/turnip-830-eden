@@ -1,0 +1,15 @@
+turnip_mrpurple_T31v2-toasted.adpkg	Latest	vturnip_mrpurple_T31v2-toasted.adpkg	2026-12-11T19:12:20Z
+turnip_mrpurple_T31-toasted.adpkg		vturnip_mrpurple_T31-toasted.adpkg	2026-12-10T15:49:26Z
+turnip_mrpurple_T30-toasted.adpkg		vturnip_mrpurple_T30-toasted.adpkg	2026-08-17T12:38:01Z
+turnip_mrpurple_T29-toasted.adpkg		vturnip_mrpurple_T29-toasted.adpkg	2026-07-09T20:14:17Z
+turnip_mrpurple_T28-toasted.adpkg		vturnip_mrpurple_T28-toasted.adpkg	2026-04-27T01:41:35Z
+turnip_mrpurple_T27-toasted.adpkg		vturnip_mrpurple_T27-toasted.adpkg	2026-04-25T21:20:30Z
+turnip_mrpurple_T26-toasted.adpkg		vturnip_mrpurple_T26-toasted.adpkg	2026-03-07T18:23:40Z
+turnip_mrpurple_T24-toasted.adpkg		vturnip_mrpurple_T24-toasted.adpkg	2026-01-19T11:42:45Z
+turnip_mrpurple_T23-toasted.adpkg		vturnip_mrpurple_T23-toasted.adpkg	2026-01-16T17:53:10Z
+turnip_mrpurple_T22hf-toasted.adpkg		vturnip_mrpurple_T22hf-toasted.adpkg	2025-09-01T20:18:52Z
+turnip_mrpurple_T21-AYANEO.adpkg		vturnip_mrpurple_T21-AYANEO.adpkg	2025-07-26T17:52:48Z
+turnip_mrpurple-T21-toasted.adpkg		vturnip_mrpurple-T21-toasted.adpkg	2025-07-17T19:49:58Z
+turnip_mrpurple-T19-toasted.adpkg		vturnip_mrpurple-T19-toasted.adpkg	2025-06-01T07:35:20Z
+turnip_mrpurple-T20-toasted.adpkg		vturnip_mrpurple-T20-toasted.adpkg	2025-06-01T07:33:48Z
+turnip_mrpurple-EOL-24.3.4.adpkg		vturnip_mrpurple-EOL-24.3.4.adpkg	2025-06-01T07:33:39Z
