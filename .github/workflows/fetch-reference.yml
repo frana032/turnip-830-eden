@@ -1,0 +1,45 @@
+# Copies driver releases into the private branch reference-binaries so they can
+# be analysed offline: MrPurple's latest releases and this repo's own release.
+# Nothing downloaded here is run.
+name: Fetch reference drivers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: MrPurple release tags (space separated, empty = 3 latest)
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cd out
+          gh release list -R MrPurple666/purple-turnip --limit 15 | tee releases.txt
+          TAGS="${{ inputs.tags }}"
+          [ -n "$TAGS" ] || TAGS=$(gh release list -R MrPurple666/purple-turnip --limit 3 --json tagName --jq '.[].tagName')
+          for t in $TAGS; do
+            mkdir -p "mrpurple/$t"
+            gh release view "$t" -R MrPurple666/purple-turnip --json name,body,publishedAt > "mrpurple/$t/release.json"
+            gh release download "$t" -R MrPurple666/purple-turnip -D "mrpurple/$t" || true
+          done
+          mkdir -p ours
+          gh release download driver-20261212-r6 -R "${{ github.repository }}" -D ours
+          find . -type f -exec ls -l {} \;
+
+      - name: Push to branch reference-binaries
+        run: |
+          cd out
+          git init -q -b reference-binaries
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Reference driver binaries for analysis"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reference-binaries
