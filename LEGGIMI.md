@@ -37,7 +37,7 @@ Verificato qui, su un Adreno 830 simulato (Mesa con drm-shim):
 - la versione per Android (KGSL) compila; le patch si applicano senza conflitti alla Mesa indicata.
 
 Non verificato:
-- **Lo zip per Android non è stato compilato qui**, perché da questo ambiente non si può scaricare l'Android NDK. Lo script è pronto e la parte senza NDK l'ho provata.
+- **Gli zip per Android sono compilati su GitHub Actions**, non qui. Il workflow controlla che il driver sia ARM64, che esporti il punto di ingresso usato da Android (HMI), che non richieda librerie extra e che meta.json sia valido.
 - **Nessuna prova sul telefono:** prestazioni, consumo e grafica nei giochi vanno provati sull'S25.
 
 ## Come ottenere gli zip
@@ -51,7 +51,7 @@ export ANDROID_NDK_HOME=/percorso/android-ndk-r27c
 
 Escono `turnip-830-eden-AAAAMMGG.zip` e `turnip-830-eden-gmem-AAAAMMGG.zip`.
 
-Senza PC: metti questa cartella in un repository GitHub, copia `github-workflow-build.yml` in `.github/workflows/build.yml` e avvia il workflow dalla scheda Actions. Gli zip compaiono tra gli Artifacts.
+Senza PC: metti questa cartella in un repository GitHub, copia `github-workflow-build.yml` in `.github/workflows/build.yml` e avvia il workflow dalla scheda Actions. Gli zip compaiono tra gli Artifacts: GitHub li scarica dentro un unico file `turnip-830-eden.zip`, che va estratto. In Eden si installa uno dei due zip che contiene, non il file esterno.
 
 In Eden: Impostazioni, gestione driver GPU, installa lo zip e selezionalo.
 
