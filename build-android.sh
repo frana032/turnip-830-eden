@@ -5,7 +5,7 @@
 #   turnip-830-eden-gmem-<ver>.zip  battery variant (GMEM rendering for Eden)
 #
 # Needs: Linux x86_64, git, python3 (with mako, pyyaml, packaging), meson >= 1.4,
-# ninja, flex, bison, zip, glslang (glslangValidator), and the Android NDK (r27 or newer).
+# ninja, flex, bison, zip, glslang (glslangValidator), patchelf, and the Android NDK (r27 or newer).
 #   export ANDROID_NDK_HOME=/path/to/android-ndk-r27c
 #   ./build-android.sh
 set -euo pipefail
@@ -56,9 +56,9 @@ endian = 'little'
 EOF
 
 build_variant() {
-  local name=$1; shift
+  local name=$1 label=$2; shift 2
   local src="$WORK/src-$name" bld="$WORK/build-$name"
-  rm -rf "$src" "$bld"
+  rm -rf "${src:?}" "${bld:?}"
   git -C "$WORK/mesa" worktree prune
   git -C "$WORK/mesa" worktree add -q --detach "$src" "$MESA_COMMIT"
   git -C "$src" -c user.name=build -c user.email=build@localhost am -q "$@"
@@ -76,25 +76,29 @@ build_variant() {
   ninja -C "$bld" src/freedreno/vulkan/libvulkan_freedreno.so
 
   local out="$WORK/zip-$name" zipname="turnip-830-$name-$VER.zip"
-  rm -rf "$out"; mkdir -p "$out"
-  cp "$bld/src/freedreno/vulkan/libvulkan_freedreno.so" "$out/"
+  local lib="vulkan.$(echo "$name" | tr -d '-').so"
+  rm -rf "${out:?}"; mkdir -p "$out"
+  # Same package layout as other Turnip driver zips (e.g. MrPurple T31v2):
+  # meta.json + vulkan.<name>.so at the top level, library soname vulkan.adreno.so.
+  cp "$bld/src/freedreno/vulkan/libvulkan_freedreno.so" "$out/$lib"
+  patchelf --set-soname vulkan.adreno.so "$out/$lib"
   cat > "$out/meta.json" <<EOF
 {
   "schemaVersion": 1,
-  "name": "Turnip 830 Eden ($name)",
-  "description": "Mesa 27.0.0-devel $(echo $MESA_COMMIT | cut -c1-7) + Adreno 830 patches for Eden",
+  "name": "Turnip 830 Eden ${label}($VER)",
+  "description": "Mesa 27.0.0-devel $(echo $MESA_COMMIT | cut -c1-7) with Adreno 830 patches for Eden",
   "author": "Francesco",
-  "packageVersion": "1",
+  "packageVersion": "$VER",
   "vendor": "Mesa",
-  "driverVersion": "$VER",
-  "minApi": $SDK,
-  "libraryName": "libvulkan_freedreno.so"
+  "driverVersion": "27.0.0-devel-$VER",
+  "minApi": 30,
+  "libraryName": "$lib"
 }
 EOF
-  rm -f "$HERE/$zipname"
-  (cd "$out" && zip -q -r "$HERE/$zipname" .)
+  rm -f "${HERE:?}/${zipname:?}"
+  (cd "$out" && zip -q -X "$HERE/$zipname" meta.json "$lib")
   echo "Built $HERE/$zipname"
 }
 
-build_variant eden "$HERE"/patches/0*.patch
-build_variant eden-gmem "$HERE"/patches/0*.patch "$HERE"/patches/variante-gmem/0*.patch
+build_variant eden "" "$HERE"/patches/0*.patch
+build_variant eden-gmem "GMEM " "$HERE"/patches/0*.patch "$HERE"/patches/variante-gmem/0*.patch

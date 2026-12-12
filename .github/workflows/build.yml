@@ -1,10 +1,13 @@
-# Copy to .github/workflows/build.yml in a GitHub repo that holds this folder
-# (build-android.sh and patches/ at the repo root). Then: Actions > Build Turnip
-# 830 Eden > Run workflow. The two zips appear under the run's Artifacts.
+# Builds both driver zips, checks them and publishes them in Releases.
+# Run it from Actions > Build Turnip 830 Eden > Run workflow.
+# The zips also stay under the run's Artifacts.
 name: Build Turnip 830 Eden
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -15,7 +18,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build flex bison zip glslang-tools python3-pip
+          sudo apt-get install -y ninja-build flex bison zip glslang-tools patchelf python3-pip
           pip3 install --user --break-system-packages "meson>=1.4" mako pyyaml packaging
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
@@ -23,6 +26,8 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           chmod +x build-android.sh
+          export VER="$(date -u +%Y%m%d)-r${{ github.run_number }}"
+          echo "VER=$VER" >> "$GITHUB_ENV"
           ./build-android.sh
 
       - name: Check the driver files
@@ -31,18 +36,29 @@ jobs:
           RE="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           for z in turnip-830-*.zip; do
             echo "== $z"; rm -rf chk; mkdir chk; unzip -q "$z" -d chk; ls -l chk
-            python3 -m json.tool chk/meta.json > /dev/null && echo "meta.json OK"
-            "$RE" -h chk/libvulkan_freedreno.so | grep -E "Class|Machine"
-            "$RE" -d chk/libvulkan_freedreno.so | grep NEEDED
-            if "$RE" -d chk/libvulkan_freedreno.so | grep -q "c++_shared"; then echo "needs libc++_shared"; exit 1; fi
+            cat chk/meta.json
+            LIB=$(python3 -c "import json;print(json.load(open('chk/meta.json'))['libraryName'])")
+            test -f "chk/$LIB" && echo "libraryName points to an existing file"
+            "$RE" -h "chk/$LIB" | grep -E "Class|Machine"
+            "$RE" -d "chk/$LIB" | grep -E "NEEDED|SONAME"
+            "$RE" -d "chk/$LIB" | grep -q "vulkan.adreno.so" || { echo "wrong soname"; exit 1; }
+            if "$RE" -d "chk/$LIB" | grep -q "c++_shared"; then echo "needs libc++_shared"; exit 1; fi
             # Android builds export only HMI (the Vulkan HAL module), which is what the loader uses
-            "$RE" --dyn-syms -W chk/libvulkan_freedreno.so | grep -E " (HMI|vk[A-Za-z_]+)$" | awk '{print "exported:", $8}'
-            "$RE" --dyn-syms -W chk/libvulkan_freedreno.so | grep -qE " HMI$" || { echo "HMI missing"; exit 1; }
-            strings chk/libvulkan_freedreno.so | grep -m1 "^Mesa 27" || true
-            if strings chk/libvulkan_freedreno.so | grep -q "yuzu Emulator"; then echo "Eden GMEM rule: present"; else echo "Eden GMEM rule: absent"; fi
+            "$RE" --dyn-syms -W "chk/$LIB" | grep -E " (HMI|vk[A-Za-z_]+)$" | awk '{print "exported:", $8}'
+            "$RE" --dyn-syms -W "chk/$LIB" | grep -qE " HMI$" || { echo "HMI missing"; exit 1; }
+            strings "chk/$LIB" | grep -m1 "^Mesa 27" || true
+            if strings "chk/$LIB" | grep -q "yuzu Emulator"; then echo "Eden GMEM rule: present"; else echo "Eden GMEM rule: absent"; fi
           done
 
       - uses: actions/upload-artifact@v4
         with:
           name: turnip-830-eden
           path: turnip-830-*.zip
+
+      - name: Publish in Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "driver-$VER" turnip-830-eden-$VER.zip turnip-830-eden-gmem-$VER.zip \
+            --title "Turnip 830 Eden $VER" \
+            --notes "Due driver per Eden su Adreno 830 (Galaxy S25). Installa in Eden uno dei due zip così com'è, senza estrarlo: turnip-830-eden (normale) oppure turnip-830-eden-gmem (variante risparmio batteria). Dettagli in LEGGIMI.md."
