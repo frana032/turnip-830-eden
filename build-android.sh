@@ -35,7 +35,7 @@ cat > "$WORK/cross-android.txt" <<EOF
 [binaries]
 ar = '$TC/llvm-ar'
 c = ['$TC/aarch64-linux-android$SDK-clang']
-cpp = ['$TC/aarch64-linux-android$SDK-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '-static-libstdc++']
+cpp = ['$TC/aarch64-linux-android$SDK-clang++']
 c_ld = 'lld'
 cpp_ld = 'lld'
 strip = '$TC/llvm-strip'
@@ -43,7 +43,10 @@ pkg-config = ['/usr/bin/env', 'false']
 
 [built-in options]
 c_args = ['-march=armv8.2-a+fp16+dotprod']
-cpp_args = ['-march=armv8.2-a+fp16+dotprod']
+cpp_args = ['-march=armv8.2-a+fp16+dotprod', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables']
+# Link libc++ statically so the driver doesn't need libc++_shared.so on the phone.
+# It must be a link argument: as a compiler argument it breaks Meson's flag checks.
+cpp_link_args = ['-static-libstdc++']
 
 [host_machine]
 system = 'android'
