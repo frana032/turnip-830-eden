@@ -25,6 +25,21 @@ jobs:
           chmod +x build-android.sh
           ./build-android.sh
 
+      - name: Check the driver files
+        run: |
+          set -e
+          RE="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          for z in turnip-830-*.zip; do
+            echo "== $z"; rm -rf chk; mkdir chk; unzip -q "$z" -d chk; ls -l chk
+            python3 -m json.tool chk/meta.json > /dev/null && echo "meta.json OK"
+            "$RE" -h chk/libvulkan_freedreno.so | grep -E "Class|Machine"
+            "$RE" -d chk/libvulkan_freedreno.so | grep NEEDED
+            if "$RE" -d chk/libvulkan_freedreno.so | grep -q "c++_shared"; then echo "needs libc++_shared"; exit 1; fi
+            "$RE" --dyn-syms -W chk/libvulkan_freedreno.so | grep -q " vk_icdGetInstanceProcAddr$" && echo "ICD entry point OK"
+            strings chk/libvulkan_freedreno.so | grep -m1 "^Mesa 27" || true
+            if strings chk/libvulkan_freedreno.so | grep -q "yuzu Emulator"; then echo "Eden GMEM rule: present"; else echo "Eden GMEM rule: absent"; fi
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: turnip-830-eden
