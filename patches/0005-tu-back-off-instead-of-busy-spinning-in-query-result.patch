@@ -1,0 +1,69 @@
+From eafc890b8e935d299a28d6c5c4be3630d768cd6c Mon Sep 17 00:00:00 2001
+From: "Claude (for Francesco)" <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 04:26:03 +0000
+Subject: [PATCH 5/5] tu: back off instead of busy-spinning in query result
+ waits on A8XX
+
+vkGetQueryPoolResults with VK_QUERY_RESULT_WAIT_BIT polled the
+availability bit in a tight loop until the GPU finished. Eden reads
+occlusion query results this way every frame, so a CPU core spun at full
+speed for the whole GPU wait. On A8XX, poll tightly for 20 us, then yield
+until 200 us, then sleep 50 us between polls. Other GPUs keep the
+existing loop.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/freedreno/vulkan/tu_query_pool.cc | 26 +++++++++++++++++++++++++-
+ 1 file changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/src/freedreno/vulkan/tu_query_pool.cc b/src/freedreno/vulkan/tu_query_pool.cc
+index a982a57..fe21a59 100644
+--- a/src/freedreno/vulkan/tu_query_pool.cc
++++ b/src/freedreno/vulkan/tu_query_pool.cc
+@@ -11,6 +11,7 @@
+ 
+ #include "nir/nir_builder.h"
+ #include "util/os_time.h"
++#include "c11/threads.h"
+ #include "util/ralloc.h"
+ #include "vk_acceleration_structure.h"
+ #include "vk_util.h"
+@@ -622,11 +623,34 @@ wait_for_available(struct tu_device *device, struct tu_query_pool *pool,
+     * scheduler friendly way instead of busy polling once the patch has landed
+     * upstream. */
+    struct query_slot *slot = slot_address(pool, query);
++   const int64_t start = os_time_get_nano();
+    uint64_t abs_timeout = os_time_get_absolute_timeout(
+          WAIT_TIMEOUT * NSEC_PER_SEC);
+-   while(os_time_get_nano() < abs_timeout) {
++
++   /* On A8XX (Adreno 830 phones), don't keep a CPU core spinning at full
++    * speed for the whole GPU wait. Emulators such as Eden read occlusion
++    * query results with VK_QUERY_RESULT_WAIT_BIT every frame, and a pure busy
++    * loop there burns battery and heats the same CPU cluster the emulator
++    * runs on. Poll tightly for the first 20 us (short waits keep their
++    * latency), then yield the CPU until 200 us, then sleep 50 us between
++    * polls. The added latency is at most one sleep period.
++    */
++   const bool backoff = device->physical_device->info->chip >= A8XX;
++
++   while ((uint64_t) os_time_get_nano() < abs_timeout) {
+       if (query_is_available(slot))
+          return VK_SUCCESS;
++
++      if (!backoff)
++         continue;
++
++      const int64_t elapsed = os_time_get_nano() - start;
++      if (elapsed < 20 * 1000)
++         continue;
++      else if (elapsed < 200 * 1000)
++         thrd_yield();
++      else
++         os_time_sleep(50);
+    }
+    return vk_error(device, VK_TIMEOUT);
+ }
+-- 
+2.43.0
+

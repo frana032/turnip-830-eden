@@ -1,0 +1,40 @@
+From 662272c26772f0f41701c2a24a4364f32824e5a2 Mon Sep 17 00:00:00 2001
+From: "Claude (for Francesco)" <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 04:23:29 +0000
+Subject: [PATCH 4/5] u_gralloc/fallback: read the Qualcomm UBWC flag without
+ the gmsm magic
+
+Newer Qualcomm gralloc no longer stores the 'gmsm' magic, so the fallback
+never set a modifier and UBWC buffers were read as linear (distorted
+picture). Read the UBWC bit whenever the handle has two ints. Adapted from
+whitebelyash/mesa-unified 6c6acf4, keeping the bounds check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/util/u_gralloc/u_gralloc_fallback.c | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/src/util/u_gralloc/u_gralloc_fallback.c b/src/util/u_gralloc/u_gralloc_fallback.c
+index 44fb32d..bc3afe8 100644
+--- a/src/util/u_gralloc/u_gralloc_fallback.c
++++ b/src/util/u_gralloc/u_gralloc_fallback.c
+@@ -148,8 +148,14 @@ fallback_gralloc_get_buffer_info(struct u_gralloc *gralloc,
+    out->strides[0] = stride;
+ 
+ #ifdef HAS_FREEDRENO
+-   uint32_t gmsm = ('g' << 24) | ('m' << 16) | ('s' << 8) | 'm';
+-   if (hnd->handle->numInts >= 2 && hnd->handle->data[hnd->handle->numFds] == gmsm) {
++   /* Newer Qualcomm gralloc versions no longer put the 'gmsm' magic in the
++    * first int of the handle, so the check below never matched and buffers
++    * got no modifier, which shows up as a distorted picture on screen. The
++    * flags word is still the second int, so read the UBWC bit whenever the
++    * handle has room for it. Adapted from whitebelyash/mesa-unified 6c6acf4,
++    * with the bounds check kept.
++    */
++   if (hnd->handle->numInts >= 2) {
+       /* This UBWC flag was introduced in a5xx. */
+       bool ubwc = hnd->handle->data[hnd->handle->numFds + 1] & 0x08000000;
+       out->modifier = ubwc ? DRM_FORMAT_MOD_QCOM_COMPRESSED : DRM_FORMAT_MOD_LINEAR;
+-- 
+2.43.0
+

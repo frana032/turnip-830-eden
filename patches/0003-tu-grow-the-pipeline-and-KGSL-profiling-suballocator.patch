@@ -1,0 +1,41 @@
+From 5bc4c5abf5bc276785ea6bfec81e1c2ec280b98c Mon Sep 17 00:00:00 2001
+From: "Claude (for Francesco)" <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 04:36:37 +0000
+Subject: [PATCH 3/5] tu: grow the pipeline and KGSL profiling suballocators to
+ 512 KiB on A8XX
+
+Fewer, larger BO allocations while shaders are being created. A8XX only.
+From Ghael-V/Turnip-Lemon-Ade 8332355 (not measured in isolation).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/freedreno/vulkan/tu_device.cc | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+index 7458166..2839bb9 100644
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -3110,14 +3110,17 @@ tu_CreateDevice(VkPhysicalDevice physicalDevice,
+       global_size += TU_BORDER_COLOR_COUNT * sizeof(struct bcolor_entry);
+ 
+    tu_bo_suballocator_init(
+-      &device->pipeline_suballoc, device, 128 * 1024,
++      &device->pipeline_suballoc, device,
++      physical_device->info->chip >= A8XX ? 512 * 1024 : 128 * 1024,
+       static_cast<enum tu_bo_alloc_flags>(TU_BO_ALLOC_GPU_READ_ONLY |
+                                           TU_BO_ALLOC_ALLOW_DUMP |
+                                           TU_BO_ALLOC_INTERNAL_RESOURCE),
+       "pipeline_suballoc");
+    if (is_kgsl(physical_device->instance)) {
+       tu_bo_suballocator_init(&device->kgsl_profiling_suballoc, device,
+-                              128 * 1024, TU_BO_ALLOC_INTERNAL_RESOURCE,
++                              physical_device->info->chip >= A8XX ?
++                                 512 * 1024 : 128 * 1024,
++                              TU_BO_ALLOC_INTERNAL_RESOURCE,
+                               "kgsl_profiling_suballoc");
+    }
+ 
+-- 
+2.43.0
+

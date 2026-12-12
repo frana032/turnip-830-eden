@@ -1,0 +1,33 @@
+From 303819c0f2b0727a81bc3360089a65d3baf78b99 Mon Sep 17 00:00:00 2001
+From: "Claude (for Francesco)" <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 04:23:39 +0000
+Subject: [PATCH] tu: prefer GMEM rendering for Eden (battery variant)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/freedreno/vulkan/00-turnip-defaults.conf | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/src/freedreno/vulkan/00-turnip-defaults.conf b/src/freedreno/vulkan/00-turnip-defaults.conf
+index a5cd57d..f565466 100644
+--- a/src/freedreno/vulkan/00-turnip-defaults.conf
++++ b/src/freedreno/vulkan/00-turnip-defaults.conf
+@@ -169,5 +169,15 @@
+         <application name="Sweet Surrender" application_name_match="Sweet Surrender VR.exe">
+             <option name="tu_autotune_algorithm" value="prefer_gmem" />
+         </application>
++        <!--
++            Eden and other yuzu-based Switch emulators report "yuzu Emulator"
++            as engine name. Prefer GMEM (tile memory) rendering: it keeps
++            render target traffic on-chip, which saves DRAM bandwidth and
++            power on the Adreno 830. Render passes that don't fit still fall
++            back to sysmem.
++        -->
++        <engine engine_name_match="yuzu Emulator">
++            <option name="tu_autotune_algorithm" value="prefer_gmem" />
++        </engine>
+     </device>
+ </driconf>
+-- 
+2.43.0
+

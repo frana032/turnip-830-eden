@@ -1,0 +1,31 @@
+# Copy to .github/workflows/build.yml in a GitHub repo that holds this folder
+# (build-android.sh and patches/ at the repo root). Then: Actions > Build Turnip
+# 830 Eden > Run workflow. The two zips appear under the run's Artifacts.
+name: Build Turnip 830 Eden
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build flex bison zip python3-pip
+          pip3 install --user --break-system-packages "meson>=1.4" mako pyyaml packaging
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build both zips
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          chmod +x build-android.sh
+          ./build-android.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turnip-830-eden
+          path: turnip-830-*.zip
