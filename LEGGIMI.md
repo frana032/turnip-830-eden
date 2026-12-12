@@ -49,11 +49,11 @@ export ANDROID_NDK_HOME=/percorso/android-ndk-r27c
 ./build-android.sh
 ```
 
-Escono `turnip-830-eden-AAAAMMGG.zip` e `turnip-830-eden-gmem-AAAAMMGG.zip`.
+Escono `turnip-830-eden-AAAAMMGG.zip` e `turnip-830-eden-gmem-AAAAMMGG.zip`, con la stessa struttura dello zip T31v2 di MrPurple (meta.json più vulkan.<nome>.so).
 
-Senza PC: metti questa cartella in un repository GitHub, copia `github-workflow-build.yml` in `.github/workflows/build.yml` e avvia il workflow dalla scheda Actions. Gli zip compaiono tra gli Artifacts: GitHub li scarica dentro un unico file `turnip-830-eden.zip`, che va estratto. In Eden si installa uno dei due zip che contiene, non il file esterno.
+Senza PC: nel repository GitHub avvia il workflow dalla scheda Actions. I due zip vengono pubblicati nella scheda Releases.
 
-In Eden: Impostazioni, gestione driver GPU, installa lo zip e selezionalo.
+In Eden: Impostazioni, gestione driver GPU, installa lo zip così com'è (senza estrarlo) e selezionalo.
 
 ## Consigli in Eden per la batteria
 
