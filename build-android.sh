@@ -100,5 +100,6 @@ EOF
   echo "Built $HERE/$zipname"
 }
 
-build_variant eden "" "$HERE"/patches/0*.patch
-build_variant eden-gmem "GMEM " "$HERE"/patches/0*.patch "$HERE"/patches/variante-gmem/0*.patch
+# Test build (branch "prova"): the stable patches plus patches/prova.
+build_variant eden-prova "PROVA " "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch
+build_variant eden-prova-gmem "PROVA GMEM " "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/variante-gmem/0*.patch

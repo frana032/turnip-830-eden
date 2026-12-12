@@ -59,6 +59,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "driver-$VER" turnip-830-eden-$VER.zip turnip-830-eden-gmem-$VER.zip \
-            --title "Turnip 830 Eden $VER" \
-            --notes "Due driver per Eden su Adreno 830 (Galaxy S25). Installa in Eden uno dei due zip così com'è, senza estrarlo: turnip-830-eden (normale) oppure turnip-830-eden-gmem (variante risparmio batteria). Dettagli in LEGGIMI.md."
+          gh release create "prova-$VER" turnip-830-eden-prova-$VER.zip turnip-830-eden-prova-gmem-$VER.zip \
+            --prerelease --target prova \
+            --title "PROVA Turnip 830 Eden $VER" \
+            --notes "Build di prova, non sostituisce r6 (driver-20261212-r6 resta quello stabile). Oltre alle patch di r6 contiene: 7) correzione Qualcomm QCTDD11454083 per l'Adreno 830, presa da Mesa ufficiale (11 dicembre 2026): evita un errore della GPU con draw indicizzati pieni di triangoli degeneri; 8) patch mia: gli shader compute che chiedono più di 32 KB di memoria condivisa non fanno più chiudere Eden e non corrompono un registro della GPU. Installa in Eden uno dei due zip così com'è: turnip-830-eden-prova (normale) oppure turnip-830-eden-prova-gmem (risparmio batteria)."
