@@ -1,0 +1,47 @@
+# Downloads the latest MrPurple Turnip release (public repo) and prints how its
+# driver package is laid out, to compare it with ours. Nothing from it is run.
+name: Inspect reference driver
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Repository to inspect
+        default: MrPurple666/purple-turnip
+      tag:
+        description: Release tag
+        default: vturnip_mrpurple_T31v2-toasted.adpkg
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir ref && cd ref
+          gh release view "${{ inputs.tag }}" -R "${{ inputs.repo }}" --json name,assets --jq '.name, (.assets[] | "\(.name) \(.size) \(.contentType)")'
+          gh release download "${{ inputs.tag }}" -R "${{ inputs.repo }}"
+          ls -la
+
+      - name: Show layout
+        run: |
+          RE="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          cd ref
+          for f in *; do
+            echo "=================== $f"
+            file "$f"
+            if unzip -l "$f" > /dev/null 2>&1; then
+              unzip -Z -v "$f" | grep -E "^Central directory entry|file system or operating system|compression method|file last modified|^  [a-zA-Z]" | head -60
+              unzip -l "$f"
+              rm -rf x && mkdir x && unzip -q "$f" -d x
+              find x -name '*.json' -exec sh -c 'echo "--- $1"; cat "$1"; echo; od -c "$1" | head -3' _ {} \;
+              find x -name '*.so' | while read so; do
+                echo "--- $so"; "$RE" -h "$so" | grep -E "Class|Machine"
+                "$RE" -d "$so" | grep -E "NEEDED|SONAME"
+                "$RE" --dyn-syms -W "$so" | awk '$5=="GLOBAL" && $7!="UND" {print "exported:", $8}' | head -10
+                strings "$so" | grep -m3 -E "^Mesa [0-9]|Turnip|turnip_mrpurple" || true
+              done
+            fi
+          done
