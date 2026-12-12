@@ -5,7 +5,7 @@
 #   turnip-830-eden-gmem-<ver>.zip  battery variant (GMEM rendering for Eden)
 #
 # Needs: Linux x86_64, git, python3 (with mako, pyyaml, packaging), meson >= 1.4,
-# ninja, flex, bison, zip, and the Android NDK (r27 or newer).
+# ninja, flex, bison, zip, glslang (glslangValidator), and the Android NDK (r27 or newer).
 #   export ANDROID_NDK_HOME=/path/to/android-ndk-r27c
 #   ./build-android.sh
 set -euo pipefail
