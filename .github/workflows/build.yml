@@ -35,7 +35,9 @@ jobs:
             "$RE" -h chk/libvulkan_freedreno.so | grep -E "Class|Machine"
             "$RE" -d chk/libvulkan_freedreno.so | grep NEEDED
             if "$RE" -d chk/libvulkan_freedreno.so | grep -q "c++_shared"; then echo "needs libc++_shared"; exit 1; fi
-            "$RE" --dyn-syms -W chk/libvulkan_freedreno.so | grep -q " vk_icdGetInstanceProcAddr$" && echo "ICD entry point OK"
+            # Android builds export only HMI (the Vulkan HAL module), which is what the loader uses
+            "$RE" --dyn-syms -W chk/libvulkan_freedreno.so | grep -E " (HMI|vk[A-Za-z_]+)$" | awk '{print "exported:", $8}'
+            "$RE" --dyn-syms -W chk/libvulkan_freedreno.so | grep -qE " HMI$" || { echo "HMI missing"; exit 1; }
             strings chk/libvulkan_freedreno.so | grep -m1 "^Mesa 27" || true
             if strings chk/libvulkan_freedreno.so | grep -q "yuzu Emulator"; then echo "Eden GMEM rule: present"; else echo "Eden GMEM rule: absent"; fi
           done
