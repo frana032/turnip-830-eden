@@ -62,7 +62,7 @@ Alternatively, run **Actions > Build Turnip 830 Eden > Run workflow** on the bra
 
 ## Credits
 
-- **Mesa / Turnip** developers, including Danylo Piliaiev, Rob Clark, Emma Anholt, Georg Lehmann, Birk Skyum and Lukas Lipp for the upstream fixes.
+- **Mesa / Turnip** developers, including Danylo Piliaiev, Emma Anholt, Georg Lehmann, Birk Skyum and Lukas Lipp for the upstream fixes included here.
 - **Lemon-Ade** for the suballocator and shader compile-time ideas.
 - **whitebelyash** (gen8 branch) for the UBWC gralloc idea.
 - **MrPurple** (purple-turnip) for the reference package layout.
