@@ -100,6 +100,7 @@ EOF
   echo "Built $HERE/$zipname"
 }
 
-# Test build (branch "prova"): the stable patches plus patches/prova.
-build_variant eden-prova "PROVA " "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch
-build_variant eden-prova-gmem "PROVA GMEM " "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/variante-gmem/0*.patch
+# Test build r8 (branch "prova-r8"): the r7 patches plus patches/r8
+# (7 upstream Mesa fixes backported, 2026-12-13).
+build_variant eden-r8 "R8 " "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/r8/0*.patch
+build_variant eden-r8-gmem "R8 GMEM " "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/r8/0*.patch "$HERE"/patches/variante-gmem/0*.patch

@@ -1,4 +1,4 @@
-# Builds both driver zips, checks them and publishes them in Releases.
+# Builds both r8 test driver zips, checks them and publishes them as a pre-release.
 # Run it from Actions > Build Turnip 830 Eden > Run workflow.
 # The zips also stay under the run's Artifacts.
 name: Build Turnip 830 Eden
@@ -59,7 +59,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "prova-$VER" turnip-830-eden-prova-$VER.zip turnip-830-eden-prova-gmem-$VER.zip \
-            --prerelease --target prova \
-            --title "PROVA Turnip 830 Eden $VER" \
-            --notes "Build di prova, non sostituisce r6 (driver-20261212-r6 resta quello stabile). Oltre alle patch di r6 contiene: 7) correzione Qualcomm QCTDD11454083 per l'Adreno 830, presa da Mesa ufficiale (11 dicembre 2026): evita un errore della GPU con draw indicizzati pieni di triangoli degeneri; 8) patch mia: gli shader compute che chiedono più di 32 KB di memoria condivisa non fanno più chiudere Eden e non corrompono un registro della GPU. Installa in Eden uno dei due zip così com'è: turnip-830-eden-prova (normale) oppure turnip-830-eden-prova-gmem (risparmio batteria)."
+          gh release create "prova-r8-$VER" turnip-830-eden-r8-$VER.zip turnip-830-eden-r8-gmem-$VER.zip \
+            --prerelease --target prova-r8 \
+            --title "PROVA r8 Turnip 830 Eden $VER" \
+            --notes "Build di prova r8, non sostituisce r6 (stabile) ne r7 (prova). Contiene tutto r7 piu 7 correzioni prese da Mesa ufficiale (10-13 dicembre 2026): 9) evita un crash di Turnip con lo shader di frammento vuoto (tu_shader); 10) e 12) correggono due ottimizzazioni del compilatore NIR che potevano produrre shader sbagliati (confronti senza segno, costanti grandi); 11) conversioni float-intero appena sotto il minimo non vengono piu scartate; 13) e 14) find_lsb a 16 bit corretto su Adreno; 15) istruzione icsel_eqz gestita anche a 16 bit. Non aspettarti piu FPS: servono a ridurre glitch grafici e crash. Installa in Eden uno dei due zip cosi com'e: turnip-830-eden-r8 (normale) oppure turnip-830-eden-r8-gmem (risparmio batteria)."
