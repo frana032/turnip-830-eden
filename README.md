@@ -4,13 +4,13 @@ A Turnip (Mesa Vulkan) driver built for the **Eden** Switch emulator on the **Sa
 
 ## Download
 
-Get **frana-turnip-830.zip** from the latest release, [frana turnip 830](https://github.com/frana032/turnip-830-eden/releases/tag/prova-r8-20261213-r8). It is built from the `prova-r8` branch.
+Get **frana-turnip-830-20261214-r9.zip** from the latest stable release, [frana turnip 830 (20261214-r9)](https://github.com/frana032/turnip-830-eden/releases/tag/frana-turnip-830-20261214-r9). It is built from the `stabile` branch.
 
-Older builds are kept for comparison. `driver-20261212-r6` is the previous stable build, and `prova-20261212-r7` is a test build.
+Older builds are kept for comparison: `prova-r8-20261213-r8` (the first frana turnip 830), `driver-20261212-r6` and the `prova-20261212-r7` test build.
 
 ## Install in Eden
 
-1. Download `frana-turnip-830.zip` to the phone. Don't extract it.
+1. Download the `frana-turnip-830` zip to the phone. Don't extract it.
 2. In Eden, open **Settings > GPU driver manager**, tap **Install**, and pick the zip.
 3. Select **frana turnip 830** as the active driver, then restart the game.
 
@@ -36,10 +36,14 @@ The base is upstream Mesa `main` at `a169d5794bb5` (2026-12-10, 27.0.0-devel), w
 | 13 | NIR: add a `find_lsb` lowering with `ufind_msb_rev` and `bitfield_reverse` | Mesa `b2b2bfc013` (Emma Anholt) |
 | 14 | ir3: use the NIR `find_lsb` lowering, which fixes 16-bit `find_lsb` | Mesa `ed2c40e6e7` (Emma Anholt) |
 | 15 | ir3: add the missing `icsel_eqz` case to `lower_bit_size` | Mesa `d1ceff6dcc` (Emma Anholt) |
+| 16 | NIR divergence analysis: handle depth and stencil input attachment loads instead of hitting its assert | Mesa `95e9223` (Christian Gmeiner) |
+| 17 | Vulkan runtime: check the hash table creation in `vk_meta_device_init`, so a failed allocation can't crash later | Mesa `f84b957` (Zeng Cheng) |
+| 18 | Vulkan runtime: initialise `swapchain_name_mtx` (used when a swapchain gets a debug name) and free the names on device destroy | Mesa `38c54aa` (Zeng Cheng) |
+| 19 | Vulkan runtime: initialise the device mutexes only after the step that can fail, so they aren't leaked | Mesa `7b1b1c6` (Zeng Cheng) |
 
 Patch 6 is not in this release. It made Eden prefer GMEM rendering, as a battery-saving variant, and is still in `patches/variante-gmem`.
 
-The patch files are in `patches/` (1–5), `patches/prova/` (7–8) and `patches/r8/` (9–15) on the `prova-r8` branch.
+The patch files are in `patches/` (1–5), `patches/prova/` (7–8), `patches/r8/` (9–15) and `patches/r9/` (16–19) on the `stabile` branch.
 
 ## Compatibility and limits
 
@@ -62,7 +66,7 @@ Alternatively, run **Actions > Build Turnip 830 Eden > Run workflow** on the bra
 
 ## Credits
 
-- **Mesa / Turnip** developers, including Danylo Piliaiev, Emma Anholt, Georg Lehmann, Birk Skyum and Lukas Lipp for the upstream fixes included here.
+- **Mesa / Turnip** developers, including Danylo Piliaiev, Emma Anholt, Georg Lehmann, Birk Skyum, Lukas Lipp, Christian Gmeiner and Zeng Cheng for the upstream fixes included here.
 - **Lemon-Ade** for the suballocator and shader compile-time ideas.
 - **whitebelyash** (gen8 branch) for the UBWC gralloc idea.
 - **MrPurple** (purple-turnip) for the reference package layout.
