@@ -60,3 +60,20 @@ In Eden: Impostazioni, gestione driver GPU, installa lo zip così com'è (senza 
 - Disattiva l'opzione che forza la frequenza massima della GPU (Eden la applica anche con Turnip). È la voce che pesa di più sul consumo.
 - Se un gioco va bene, prova la variante gmem e confronta temperatura e durata.
 - Ogni patch è un file a sé nella cartella `patches`: se una dà problemi, basta togliere quel file e ricompilare.
+
+## Build di prova r8 (ramo prova-r8)
+
+r8 = tutto r7 (patch 1-5, 7, 8) più 7 correzioni prese da Mesa ufficiale tra il 10 e il 13 dicembre 2026 (patch in `patches/r8`). r6 e r7 restano come sono.
+
+- 9: evita un crash del driver con lo shader di frammento vuoto;
+- 10, 12: due ottimizzazioni del compilatore che potevano produrre shader sbagliati;
+- 11: conversioni float-intero appena sotto il minimo non vengono più scartate;
+- 13, 14, 15: find_lsb e icsel_eqz corretti a 16 bit sul compilatore Adreno.
+
+Non danno più FPS: servono a ridurre glitch grafici e crash.
+
+Idee valutate e scartate per r8:
+- **Ritardi delle istruzioni A7XX su A8XX ("fast delays"):** Qualcomm stessa (Rob Clark, ottobre 2025) ha tenuto i valori A8XX più prudenti; usare quelli A7XX rischia errori di calcolo nella GPU.
+- **Binning concorrente (BV/BR):** Mesa l'ha spento di default perché sulle A8XX può essere oltre il 50% più lento; per Eden non conviene.
+- **Altezza dei gruppi compute A8XX (fino al 15% più veloce sui compute):** è già dentro la base di r7.
+- Opzioni di compilazione (LTO, -march più spinto): guadagno piccolo e non verificabile senza il telefono.

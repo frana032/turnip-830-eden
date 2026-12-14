@@ -1,0 +1,36 @@
+From 2defc860aadd7e091c42d1a3fa499f2dd95c1522 Mon Sep 17 00:00:00 2001
+From: Emma Anholt <anholt@igalia.com>
+Date: Wed, 9 Dec 2026 10:32:32 -0800
+Subject: [PATCH 13/15] nir: Add a lowering for find_lsb with ufind_msb_rev and
+ bitfield_reverse.
+
+ir3 has ufind_msb_rev and bitfield_reverse, but not ufind_msb.  We'll use
+this new path to fix a backend lowering bug in ir3.
+
+Generated-by: LLM
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47276>
+(cherry picked from commit b2b2bfc013a31787f47bd515a0164b70d4af60a2)
+---
+ src/compiler/nir/nir_opt_algebraic.py | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/src/compiler/nir/nir_opt_algebraic.py b/src/compiler/nir/nir_opt_algebraic.py
+index f6ad703ca4..cf18891b89 100644
+--- a/src/compiler/nir/nir_opt_algebraic.py
++++ b/src/compiler/nir/nir_opt_algebraic.py
+@@ -2835,6 +2835,12 @@ optimizations.extend([
+     ('ufind_msb', ('iand', 'value', ('ineg', 'value'))),
+     'options->lower_find_lsb'),
+ 
++   # Widen before reversing, so that the lowest bit lands in bit 31.  (64-bit
++   # values were handled above.)
++   (('find_lsb', 'value'),
++    ('ufind_msb_rev', ('bitfield_reverse', ('u2u32', 'value'))),
++    'options->lower_find_lsb && options->has_find_msb_rev && !options->lower_bitfield_reverse'),
++
+    (('find_lsb', 'value'),
+     ('ufind_msb', ('u2u32', ('iand', 'value', ('ineg', 'value')))),
+     'options->lower_find_lsb'),
+-- 
+2.47.3
+

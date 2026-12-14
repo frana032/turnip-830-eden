@@ -1,0 +1,128 @@
+From 2e112c786fa8539c69d5fdebd609c0569c348975 Mon Sep 17 00:00:00 2001
+From: Danylo Piliaiev <dpiliaiev@igalia.com>
+Date: Thu, 10 Dec 2026 15:03:54 +0100
+Subject: [PATCH 7/8] tu/a8xx: Add and handle
+ QCTDD11454083_indexed_draw_degenerate_prims quirk
+
+On A830 an indexed draw with a lot of degenerate primitives, i.e.
+triangles or lines where two indices are equal, may cause a GPC fault.
+It happens when about 32768 of such primitives are processed without
+the WFI in between, while the earlier draws are still
+being rasterized and there is no visibility stream (sysmem or gmem
+without binning). The count accumulates over draws and instances,
+indirect indexed draws are affected too. Non-indexed draws and zero
+area primitives with distinct indices are not affected.
+
+The proprietary driver hits the same fault when forced into direct
+rendering.
+
+The fault happens only when PC itself discards such primitives, which
+it does when PC_DGEN_RAST_CNTL is set to TRIANGLES. With LINES or
+POINTS there PC passes them down the pipeline where they are rejected
+as any other zero area primitive.
+
+The workaround is applied only with KGSL, on MSM:
+- PC_CHICKEN_BITS_3 b20 is set;
+- Latest firmware contains a second part of the fix.
+
+Fixes GPU fault in the Cyberpunk 2077 built-in benchmark.
+
+Closes: https://gitlab.freedesktop.org/mesa/mesa/-/work_items/17166
+Assisted-by: LLM
+Signed-off-by: Danylo Piliaiev <dpiliaiev@igalia.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47305>
+(cherry picked from commit e9532f4a05d0dc39de45772451b53e654d2616a7)
+---
+ src/freedreno/common/freedreno_dev_info.h  | 11 +++++++++++
+ src/freedreno/common/freedreno_dev_info.py |  1 +
+ src/freedreno/common/freedreno_devices.py  |  3 ++-
+ src/freedreno/vulkan/tu_device.cc          |  4 ++++
+ src/freedreno/vulkan/tu_pipeline.cc        |  8 +++++++-
+ 5 files changed, 25 insertions(+), 2 deletions(-)
+
+diff --git a/src/freedreno/common/freedreno_dev_info.h b/src/freedreno/common/freedreno_dev_info.h
+index 5672d5af264..f8cb491587b 100644
+--- a/src/freedreno/common/freedreno_dev_info.h
++++ b/src/freedreno/common/freedreno_dev_info.h
+@@ -665,6 +665,17 @@ struct fd_dev_info {
+        * predt/predf and prede).
+        */
+       bool QCTDD11183148_alias_pred : 1;
++      /* On A830 indexed draws with a lot of degenerate primitives (triangles or
++       * lines where two indices are equal) can cause a GPC fault: it happens
++       * once about 32768 of such primitives are processed without the
++       * WFI in between, while earlier draws are still being
++       * rasterized and no visibility stream is used. The count accumulates
++       * over draws and instances, and indirect draws are affected too.
++       *
++       * The fault happens only when HW itself discards such primitives early.
++       * The workaround is needed only with KGSL.
++       */
++      bool QCTDD11454083_indexed_draw_degenerate_prims : 1;
+       /* Whether r8g8 UBWC fast-clear work correctly. */
+       bool QCTDD12766770_r8g8_fc_alignment : 1;
+       /* When there is a main shader with single ALU instruction
+diff --git a/src/freedreno/common/freedreno_dev_info.py b/src/freedreno/common/freedreno_dev_info.py
+index 175813d94c9..3896dbe0904 100644
+--- a/src/freedreno/common/freedreno_dev_info.py
++++ b/src/freedreno/common/freedreno_dev_info.py
+@@ -57,6 +57,7 @@ quirk_names = {
+     "QCTDD11147232": "alias_mova",
+     "QCTDD11168486": "ep_ldc_k_sync",
+     "QCTDD11183148": "alias_pred",
++    "QCTDD11454083": "indexed_draw_degenerate_prims",
+     "QCTDD12766770": "r8g8_fc_alignment",
+     "QCTDD13523866": "dummy_alu",
+ }
+diff --git a/src/freedreno/common/freedreno_devices.py b/src/freedreno/common/freedreno_devices.py
+index da8c370aebf..adc4c4fc8da 100644
+--- a/src/freedreno/common/freedreno_devices.py
++++ b/src/freedreno/common/freedreno_devices.py
+@@ -1586,7 +1586,8 @@ add_gpus([
+         GPUId(chip_id=0x44050100, name="Adreno (TM) 831"), # KGSL
+     ], A6xxGPUInfo(
+         CHIP.A8XX,
+-        [a7xx_base, a7xx_gen3, a8xx_base, a8xx_gen1, a8xx_vpc_cache_lg],
++        [a7xx_base, a7xx_gen3, a8xx_base, a8xx_gen1, a8xx_vpc_cache_lg,
++         GPUProps(QCTDD11454083 = True)],
+         gmem_size = 12 * 1024 * 1024,
+         num_ccu = 6,
+         num_slices = 3,
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+index 2839bb94d1b..c0c40a9665b 100644
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -1760,6 +1760,10 @@ tu_physical_device_init(struct tu_physical_device *device,
+       device->dev_info = info;
+       device->info = &device->dev_info;
+ 
++      /* MSM has PC_CHICKEN_BITS_3 b20 set and firmware with the fix. */
++      if (!is_kgsl(instance))
++         device->dev_info.quirks.QCTDD11454083_indexed_draw_degenerate_prims = false;
++
+       device->usable_gmem_size_gmem =
+          fd6_calc_gmem_cache_offsets(&info, device->gmem_size,
+                                      &device->config_gmem,
+diff --git a/src/freedreno/vulkan/tu_pipeline.cc b/src/freedreno/vulkan/tu_pipeline.cc
+index 82a6e252c5d..18cb616ce43 100644
+--- a/src/freedreno/vulkan/tu_pipeline.cc
++++ b/src/freedreno/vulkan/tu_pipeline.cc
+@@ -3575,8 +3575,14 @@ tu6_emit_rast(struct tu_cs *cs,
+ 
+    tu_cs_emit_regs(cs, VPC_RAST_CNTL(CHIP, polygon_mode));
+ 
++   enum a6xx_polygon_mode pc_polygon_mode = polygon_mode;
++   if (CHIP == A8XX && pc_polygon_mode == POLYMODE6_TRIANGLES &&
++       FD_QUIRK(cs->device->physical_device->info,
++                QCTDD11454083_indexed_draw_degenerate_prims))
++      pc_polygon_mode = POLYMODE6_LINES;
++
+    tu_cs_emit_regs(cs,
+-                   PC_DGEN_RAST_CNTL(CHIP, polygon_mode));
++                   PC_DGEN_RAST_CNTL(CHIP, pc_polygon_mode));
+ 
+    if (CHIP >= A8XX)
+       tu_cs_emit_regs(cs, GRAS_RAST_CNTL(CHIP, polygon_mode));
+-- 
+2.47.3
+

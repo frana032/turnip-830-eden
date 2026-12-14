@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Builds two Turnip driver zips for Eden on the Galaxy S25 (Adreno 830),
 # loadable as custom drivers (adrenotools) without root:
-#   turnip-830-eden-<ver>.zip       normal version
-#   turnip-830-eden-gmem-<ver>.zip  battery variant (GMEM rendering for Eden)
+#   frana-turnip-830-<ver>.zip   stable build "frana turnip 830" (normal rendering)
 #
 # Needs: Linux x86_64, git, python3 (with mako, pyyaml, packaging), meson >= 1.4,
 # ninja, flex, bison, zip, glslang (glslangValidator), patchelf, and the Android NDK (r27 or newer).
@@ -85,7 +84,7 @@ build_variant() {
   cat > "$out/meta.json" <<EOF
 {
   "schemaVersion": 1,
-  "name": "Turnip 830 Eden ${label}($VER)",
+  "name": "${DISPLAY_NAME:-Turnip 830 Eden ${label}($VER)}",
   "description": "Mesa 27.0.0-devel $(echo $MESA_COMMIT | cut -c1-7) with Adreno 830 patches for Eden",
   "author": "Francesco",
   "packageVersion": "$VER",
@@ -100,5 +99,8 @@ EOF
   echo "Built $HERE/$zipname"
 }
 
-build_variant eden "" "$HERE"/patches/0*.patch
-build_variant eden-gmem "GMEM " "$HERE"/patches/0*.patch "$HERE"/patches/variante-gmem/0*.patch
+# Stable build "frana turnip 830" (branch "stabile"): r8 plus patches/r9
+# (4 more upstream Mesa fixes, 2026-12-14). Normal variant only.
+DISPLAY_NAME="frana turnip 830" build_variant frana "" "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/r8/0*.patch "$HERE"/patches/r9/0*.patch
+mv "$HERE/turnip-830-frana-$VER.zip" "$HERE/frana-turnip-830-$VER.zip"
+echo "Renamed to $HERE/frana-turnip-830-$VER.zip"

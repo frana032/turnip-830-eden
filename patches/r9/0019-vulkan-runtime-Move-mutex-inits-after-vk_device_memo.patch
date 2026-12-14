@@ -1,0 +1,62 @@
+From 688192dd626872c9bd75d37a341b1d28104834e5 Mon Sep 17 00:00:00 2001
+From: Zeng Cheng <822525762@qq.com>
+Date: Mon, 14 Dec 2026 08:54:58 +0800
+Subject: [PATCH 19/19] vulkan/runtime: Move mutex inits after
+ vk_device_memory_report_init failure point
+
+vk_device_memory_report_init() is the only call in vk_device_init() that
+can fail and return. The three mutexes (swapchain_private_mtx,
+swapchain_name_mtx, trace_mtx) were initialized before this call, so if
+it failed and the caller simply freed the device memory (as all 5 drivers
+do), the mutexes would be leaked.
+
+Move all three mtx_init() calls to after vk_device_memory_report_init()
+returns successfully. The NULL initializations for swapchain_private and
+swapchain_name remain in their original position since they do not
+depend on any mutex and are just explicit clarity.
+
+Reviewed-by: Lionel Landwerlin <lionel.g.landwerlin@intel.com>
+Reviewed-by: Samuel Pitoiset <samuel.pitoiset@gmail.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47339>
+(cherry picked from commit 7b1b1c65dbb5f15e50a24ca4aa6a50655a3b9dd7)
+---
+ src/vulkan/runtime/vk_device.c | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/src/vulkan/runtime/vk_device.c b/src/vulkan/runtime/vk_device.c
+index ab1cabb..daec3c8 100644
+--- a/src/vulkan/runtime/vk_device.c
++++ b/src/vulkan/runtime/vk_device.c
+@@ -250,14 +250,6 @@ vk_device_init(struct vk_device *device,
+       UNREACHABLE("Invalid timeline mode");
+    }
+ 
+-   mtx_init(&device->swapchain_private_mtx, mtx_plain);
+-   device->swapchain_private = NULL;
+-
+-   mtx_init(&device->swapchain_name_mtx, mtx_plain);
+-   device->swapchain_name = NULL;
+-
+-   simple_mtx_init(&device->trace_mtx, mtx_plain);
+-
+    vk_foreach_struct_const (sType, ext, pCreateInfo->pNext) {
+       switch (sType) {
+       case VK_STRUCTURE_TYPE_DEVICE_PIPELINE_BINARY_INTERNAL_CACHE_CONTROL_KHR: {
+@@ -298,6 +290,14 @@ vk_device_init(struct vk_device *device,
+    if (result != VK_SUCCESS)
+       return result;
+ 
++   mtx_init(&device->swapchain_private_mtx, mtx_plain);
++   device->swapchain_private = NULL;
++
++   mtx_init(&device->swapchain_name_mtx, mtx_plain);
++   device->swapchain_name = NULL;
++
++   simple_mtx_init(&device->trace_mtx, mtx_plain);
++
+    device->robustness_state = (struct vk_pipeline_robustness_state) {
+       .uniform_buffers = vk_device_default_robust_buffer_behavior(device),
+       .storage_buffers = vk_device_default_robust_buffer_behavior(device),
+-- 
+2.47.3
+

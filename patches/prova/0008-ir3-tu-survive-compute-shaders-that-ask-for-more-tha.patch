@@ -1,0 +1,79 @@
+From 704a6e1f4bae695bde4d80aa38672602c84e5379 Mon Sep 17 00:00:00 2001
+From: Francesco <build@localhost>
+Date: Sat, 12 Dec 2026 06:41:39 +0000
+Subject: [PATCH 8/8] ir3,tu: survive compute shaders that ask for more than
+ 32K shared memory on A8XX
+
+The Adreno 830 has 32K of shared memory per workgroup (the proprietary
+driver reports maxComputeSharedMemorySize = 32768 too), but Eden passes
+Switch compute shaders with up to 48K of shared memory unchanged on Turnip:
+it only clamps them on the Qualcomm and ARM proprietary drivers.
+
+Two things went wrong with such shaders:
+
+- ir3_get_reg_independent_max_waves() computed 0 workgroups per core, so
+  max_waves was 0 and, for shaders with a barrier, the compiler called
+  exit(), which kills the emulator.
+- tu6_emit_cs_config() wrote (size - 1) / 1024 into the 5-bit SHARED_SIZE
+  field of SP_CS_CNTL_1. Release builds don't mask packed fields, so the
+  extra bits went into CONSTANTRAMMODE and broke the split of the LB
+  between constants and local memory, which can hang the GPU.
+
+Count such shaders as one workgroup per core and clamp SHARED_SIZE to 31
+(32K). Accesses past 32K are rewritten to offset 0 by the hardware, so
+those shaders still compute wrong values in that region, but the process
+and the GPU keep running. A real fix is to back the excess with a storage
+buffer, as Eden's open PR 4587 does on the emulator side.
+
+Only A8XX is affected by this change.
+---
+ src/freedreno/ir3/ir3.c           |  9 +++++++++
+ src/freedreno/vulkan/tu_shader.cc | 12 ++++++++++++
+ 2 files changed, 21 insertions(+)
+
+diff --git a/src/freedreno/ir3/ir3.c b/src/freedreno/ir3/ir3.c
+index 95a4658dbbf..552f3241331 100644
+--- a/src/freedreno/ir3/ir3.c
++++ b/src/freedreno/ir3/ir3.c
+@@ -271,6 +271,15 @@ ir3_get_reg_independent_max_waves(struct ir3_shader_variant *v,
+ 
+       /* Shared is allocated in chunks of 1k */
+       unsigned shared_per_wg = ALIGN_POT(v->shared_size, 1024);
++
++      /* Emulators (e.g. Eden) may hand us compute shaders that declare more
++       * shared memory than maxComputeSharedMemorySize. A workgroup can never
++       * get more than cs_shared_mem_size, so count it as one workgroup per
++       * core instead of zero; zero would make max_waves 0 and exit() below
++       * for every such shader with a barrier.
++       */
++      if (compiler->gen >= 8)
++         shared_per_wg = MIN2(shared_per_wg, compiler->info->cs_shared_mem_size);
+       if (shared_per_wg > 0 && !v->local_size_variable) {
+          unsigned wgs_per_core = compiler->info->cs_shared_mem_size / shared_per_wg;
+ 
+diff --git a/src/freedreno/vulkan/tu_shader.cc b/src/freedreno/vulkan/tu_shader.cc
+index 8b6e28cd3e7..a5fb0f4145a 100644
+--- a/src/freedreno/vulkan/tu_shader.cc
++++ b/src/freedreno/vulkan/tu_shader.cc
+@@ -2467,6 +2467,18 @@ tu6_emit_cs_config(struct tu_cs *cs,
+    tu_crb crb = cs->crb(0);
+ 
+    uint32_t shared_size = MAX2((static_cast<int>(v->shared_size) - 1) / 1024, 1);
++   /* SHARED_SIZE is a 5-bit field: (SHARED_SIZE + 1) * 1K, at most 32K.
++    * Release builds don't mask packed fields, so a shader that declares more
++    * than 32K (Eden passes Switch shaders with up to 48K unclamped on Turnip)
++    * would spill into CONSTANTRAMMODE and break the LB split between consts
++    * and local memory. Clamp it: ldl/stl beyond the limit are rewritten to
++    * offset 0 by the HW, like the clamp Eden applies on the Qualcomm driver.
++    */
++   if (CHIP >= A8XX && shared_size > 31) {
++      mesa_logw_once("compute shader wants %u bytes of shared memory, "
++                     "clamping to 32K", v->shared_size);
++      shared_size = 31;
++   }
+    enum a6xx_const_ram_mode mode =
+       v->constlen > 256 ? CONSTLEN_512 :
+       (v->constlen > 192 ? CONSTLEN_256 :
+-- 
+2.47.3
+
