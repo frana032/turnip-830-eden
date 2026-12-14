@@ -1,0 +1,43 @@
+From d0c65585aa475287087570f5a5ac94f22304e67d Mon Sep 17 00:00:00 2001
+From: Christian Gmeiner <cgmeiner@igalia.com>
+Date: Wed, 2 Dec 2026 13:26:11 +0100
+Subject: [PATCH 16/19] nir: Handle depth and stencil input attachment loads in
+ divergence analysis
+
+The analysis hits its assert for these two intrinsics.
+
+Fixes: 80e0ca8480e ("nir: Add input attachment intrinsics")
+Assisted-by: LLM
+Signed-off-by: Christian Gmeiner <cgmeiner@igalia.com>
+Reviewed-by: Connor Abbott <cwabbott0@gmail.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47246>
+(cherry picked from commit 95e9223ae9f4d93a62c8e56907a7465608a48bb8)
+---
+ src/compiler/nir/nir_divergence_analysis.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/src/compiler/nir/nir_divergence_analysis.c b/src/compiler/nir/nir_divergence_analysis.c
+index e17994a..0eefc8f 100644
+--- a/src/compiler/nir/nir_divergence_analysis.c
++++ b/src/compiler/nir/nir_divergence_analysis.c
+@@ -778,6 +778,17 @@ visit_intrinsic(nir_intrinsic_instr *instr, struct divergence_state *state)
+                      load_may_tear(state, instr);
+       break;
+ 
++   case nir_intrinsic_image_deref_depth_input_attachment_load:
++   case nir_intrinsic_image_deref_stencil_input_attachment_load:
++      is_divergent = (src_divergent(instr->src[0], state) &&
++                      ((nir_intrinsic_access(instr) & ACCESS_NON_UNIFORM) ||
++                       (state->options & nir_divergence_vertex) ||
++                       (state->options & nir_divergence_across_subgroups))) ||
++                     src_divergent(instr->src[1], state) ||
++                     src_divergent(instr->src[2], state) ||
++                     load_may_tear(state, instr);
++      break;
++
+    case nir_intrinsic_optimization_barrier_vgpr_amd:
+       is_divergent = src_divergent(instr->src[0], state);
+       break;
+-- 
+2.47.3
+

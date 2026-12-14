@@ -1,0 +1,53 @@
+From 5499b848601fdd560bfca75d855bb97a67104c21 Mon Sep 17 00:00:00 2001
+From: Zeng Cheng <822525762@qq.com>
+Date: Mon, 14 Dec 2026 08:54:48 +0800
+Subject: [PATCH 18/19] vulkan/runtime: Fix missing init/cleanup for
+ swapchain_name_mtx
+
+swapchain_name_mtx was never initialized in vk_device_init(), but is
+used by vkSetDebugUtilsObjectNameEXT when the object is a Surface or
+Swapchain (vk_debug_utils.c:332). Locking an uninitialized mutex is
+undefined behavior and crashes with musl libc.
+
+Additionally, swapchain_name hash table and its entries (each a
+vk_strdup'd object name string) were never freed in vk_device_finish().
+
+Reviewed-by: Lionel Landwerlin <lionel.g.landwerlin@intel.com>
+Reviewed-by: Samuel Pitoiset <samuel.pitoiset@gmail.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47339>
+(cherry picked from commit 38c54aa8e5bdcee2745e52888f8257615e56d96e)
+---
+ src/vulkan/runtime/vk_device.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/src/vulkan/runtime/vk_device.c b/src/vulkan/runtime/vk_device.c
+index 9659eab..ab1cabb 100644
+--- a/src/vulkan/runtime/vk_device.c
++++ b/src/vulkan/runtime/vk_device.c
+@@ -253,6 +253,9 @@ vk_device_init(struct vk_device *device,
+    mtx_init(&device->swapchain_private_mtx, mtx_plain);
+    device->swapchain_private = NULL;
+ 
++   mtx_init(&device->swapchain_name_mtx, mtx_plain);
++   device->swapchain_name = NULL;
++
+    simple_mtx_init(&device->trace_mtx, mtx_plain);
+ 
+    vk_foreach_struct_const (sType, ext, pCreateInfo->pNext) {
+@@ -336,6 +339,13 @@ vk_device_finish(struct vk_device *device)
+    }
+    mtx_destroy(&device->swapchain_private_mtx);
+ 
++   if (device->swapchain_name) {
++      hash_table_foreach(device->swapchain_name, entry)
++         vk_free(&device->alloc, entry->data);
++      _mesa_hash_table_destroy(device->swapchain_name, NULL);
++   }
++   mtx_destroy(&device->swapchain_name_mtx);
++
+    simple_mtx_destroy(&device->trace_mtx);
+ 
+    vk_free(&device->alloc, device->app_workarounds_dispatch_table);
+-- 
+2.47.3
+

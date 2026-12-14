@@ -1,0 +1,37 @@
+From 6a1941ebf667565120750783e4b3c8afc128be85 Mon Sep 17 00:00:00 2001
+From: Zeng Cheng <822525762@qq.com>
+Date: Fri, 11 Dec 2026 16:07:38 +0800
+Subject: [PATCH 17/19] vulkan/runtime: Check hash table creation in
+ vk_meta_device_init
+
+vk_meta_device_init() returns VkResult but never checked whether
+_mesa_hash_table_create() succeeded. If allocation failed, callers
+would get VK_SUCCESS with meta->cache == NULL, leading to
+a crash in vk_meta_device_finish() which calls hash_table_foreach()
+on the NULL pointer.
+
+Reviewed-by: Lionel Landwerlin <lionel.g.landwerlin@intel.com>
+Reviewed-by: Samuel Pitoiset <samuel.pitoiset@gmail.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47339>
+(cherry picked from commit f84b957e776c07e5e57295a78c4dd8cca8eb2ed5)
+---
+ src/vulkan/runtime/vk_meta.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/vulkan/runtime/vk_meta.c b/src/vulkan/runtime/vk_meta.c
+index 9ff9fe8..b5a693f 100644
+--- a/src/vulkan/runtime/vk_meta.c
++++ b/src/vulkan/runtime/vk_meta.c
+@@ -87,6 +87,9 @@ vk_meta_device_init(struct vk_device *device,
+ 
+    meta->cache = _mesa_hash_table_create(NULL, cache_key_hash,
+                                                cache_key_equal);
++   if (!meta->cache)
++      return VK_ERROR_OUT_OF_HOST_MEMORY;
++
+    simple_mtx_init(&meta->cache_mtx, mtx_plain);
+ 
+    meta->cmd_draw_rects = vk_meta_draw_rects;
+-- 
+2.47.3
+

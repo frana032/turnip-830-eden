@@ -1,4 +1,4 @@
-# Builds both r8 test driver zips, checks them and publishes them as a pre-release.
+# Builds the stable "frana turnip 830" zip, checks it and publishes it as a release.
 # Run it from Actions > Build Turnip 830 Eden > Run workflow.
 # The zips also stay under the run's Artifacts.
 name: Build Turnip 830 Eden
@@ -22,7 +22,7 @@ jobs:
           pip3 install --user --break-system-packages "meson>=1.4" mako pyyaml packaging
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Build both zips
+      - name: Build the zip
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           chmod +x build-android.sh
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -e
           RE="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          for z in turnip-830-*.zip; do
+          for z in frana-turnip-830-*.zip; do
             echo "== $z"; rm -rf chk; mkdir chk; unzip -q "$z" -d chk; ls -l chk
             cat chk/meta.json
             LIB=$(python3 -c "import json;print(json.load(open('chk/meta.json'))['libraryName'])")
@@ -52,14 +52,14 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: turnip-830-eden
-          path: turnip-830-*.zip
+          name: frana-turnip-830
+          path: frana-turnip-830-*.zip
 
       - name: Publish in Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "prova-r8-$VER" turnip-830-eden-r8-$VER.zip turnip-830-eden-r8-gmem-$VER.zip \
-            --prerelease --target prova-r8 \
-            --title "PROVA r8 Turnip 830 Eden $VER" \
-            --notes "Build di prova r8, non sostituisce r6 (stabile) ne r7 (prova). Contiene tutto r7 piu 7 correzioni prese da Mesa ufficiale (10-13 dicembre 2026): 9) evita un crash di Turnip con lo shader di frammento vuoto (tu_shader); 10) e 12) correggono due ottimizzazioni del compilatore NIR che potevano produrre shader sbagliati (confronti senza segno, costanti grandi); 11) conversioni float-intero appena sotto il minimo non vengono piu scartate; 13) e 14) find_lsb a 16 bit corretto su Adreno; 15) istruzione icsel_eqz gestita anche a 16 bit. Non aspettarti piu FPS: servono a ridurre glitch grafici e crash. Installa in Eden uno dei due zip cosi com'e: turnip-830-eden-r8 (normale) oppure turnip-830-eden-r8-gmem (risparmio batteria)."
+          gh release create "frana-turnip-830-$VER" frana-turnip-830-$VER.zip \
+            --target stabile --latest \
+            --title "frana turnip 830 ($VER)" \
+            --notes "Release stabile di frana turnip 830 per Eden sul Galaxy S25 (Adreno 830). Contiene tutto frana turnip 830 (r8) piu 4 correzioni prese da Mesa ufficiale (14 dicembre 2026): 16) il compilatore non va piu in errore con le letture di depth/stencil dagli input attachment; 17) il driver non crasha se una tabella interna non si puo creare; 18) e 19) un lucchetto interno usato quando un gioco o Eden danno un nome alla swapchain ora e inizializzato correttamente, e la memoria dei nomi viene liberata. Installa in Eden lo zip cosi com'e."
