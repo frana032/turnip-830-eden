@@ -1,0 +1,29 @@
+From 1606664f3a4db03b989fb9ef3f6ef3098a520787 Mon Sep 17 00:00:00 2001
+From: Karmjit Mahil <karmjit.mahil@igalia.com>
+Date: Mon, 14 Dec 2026 16:04:48 +0000
+Subject: [PATCH] nir: Fix typo in try_fold_txd_to_txl()
+
+Fixes: d0f4b535fe9 ("nir: constant fold txd with 0 ddx/ddy to txl")
+Signed-off-by: Karmjit Mahil <karmjit.mahil@igalia.com>
+Reviewed-by: Georg Lehmann <dadschoorse@gmail.com>
+Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/47424>
+---
+ src/compiler/nir/nir_opt_constant_folding.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/compiler/nir/nir_opt_constant_folding.c b/src/compiler/nir/nir_opt_constant_folding.c
+index a5cf1e0..4d87034 100644
+--- a/src/compiler/nir/nir_opt_constant_folding.c
++++ b/src/compiler/nir/nir_opt_constant_folding.c
+@@ -515,7 +515,7 @@ try_fold_txd_to_txl(nir_builder *b, nir_tex_instr *tex)
+    const int ddy_idx = nir_tex_instr_src_index(tex, nir_tex_src_ddy);
+    const int min_lod_idx = nir_tex_instr_src_index(tex, nir_tex_src_min_lod);
+ 
+-   if (ddx_idx < 0 || ddx_idx < 0)
++   if (ddx_idx < 0 || ddy_idx < 0)
+       return false;
+ 
+    /* min_lod is applied after the sampler bias is added, so we can't use it as lod */
+-- 
+2.47.3
+
