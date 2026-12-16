@@ -4,9 +4,9 @@ A Turnip (Mesa Vulkan) driver built for the **Eden** Switch emulator on the **Sa
 
 ## Download
 
-Get **frana-turnip-830-20261214-r9.zip** from the latest stable release, [frana turnip 830 (20261214-r9)](https://github.com/frana032/turnip-830-eden/releases/tag/frana-turnip-830-20261214-r9). It is built from the `stabile` branch.
+Get **frana-turnip-830-20261216-r10.zip** from the latest stable release, [frana turnip 830 (20261216-r10)](https://github.com/frana032/turnip-830-eden/releases/tag/frana-turnip-830-20261216-r10). It is built from the `stabile` branch.
 
-Older builds are kept for comparison: `prova-r8-20261213-r8` (the first frana turnip 830), `driver-20261212-r6` and the `prova-20261212-r7` test build.
+Older builds are kept for comparison: `frana-turnip-830-20261214-r9` (the previous stable), `prova-r8-20261213-r8` (the first frana turnip 830), `driver-20261212-r6` and the `prova-20261212-r7` test build.
 
 ## Install in Eden
 
@@ -40,10 +40,14 @@ The base is upstream Mesa `main` at `a169d5794bb5` (2026-12-10, 27.0.0-devel), w
 | 17 | Vulkan runtime: check the hash table creation in `vk_meta_device_init`, so a failed allocation can't crash later | Mesa `f84b957` (Zeng Cheng) |
 | 18 | Vulkan runtime: initialise `swapchain_name_mtx` (used when a swapchain gets a debug name) and free the names on device destroy | Mesa `38c54aa` (Zeng Cheng) |
 | 19 | Vulkan runtime: initialise the device mutexes only after the step that can fail, so they aren't leaked | Mesa `7b1b1c6` (Zeng Cheng) |
+| 20 | Turnip LRZ: stop writing the low-resolution depth buffer when the fragment shader reads input attachments, so earlier draws are no longer culled by mistake | Mesa `cc35860` (Danylo Piliaiev) |
+| 21 | `nir_opt_shrink_vectors`: keep phi components that an `if` condition reads, which fixes a miscompiled comparison | Mesa `6084c28` (Pavel Ondračka) |
+| 22 | NIR constant folding: fix a typo in the check that turns `txd` with zero derivatives into `txl` | Mesa `1606664` (Karmjit Mahil) |
+| 23 | Vulkan runtime: replace the rasterization order access state on each pipeline bind instead of OR-ing it, so it doesn't stay on by mistake | Mesa `6a26bd5` (Iago Toral Quiroga) |
 
 Patch 6 is not in this release. It made Eden prefer GMEM rendering, as a battery-saving variant, and is still in `patches/variante-gmem`.
 
-The patch files are in `patches/` (1–5), `patches/prova/` (7–8), `patches/r8/` (9–15) and `patches/r9/` (16–19) on the `stabile` branch.
+The patch files are in `patches/` (1–5), `patches/prova/` (7–8), `patches/r8/` (9–15) `patches/r9/` (16–19) and `patches/r10/` (20–23) on the `stabile` branch.
 
 ## Compatibility and limits
 
@@ -66,7 +70,7 @@ Alternatively, run **Actions > Build Turnip 830 Eden > Run workflow** on the bra
 
 ## Credits
 
-- **Mesa / Turnip** developers, including Danylo Piliaiev, Emma Anholt, Georg Lehmann, Birk Skyum, Lukas Lipp, Christian Gmeiner and Zeng Cheng for the upstream fixes included here.
+- **Mesa / Turnip** developers, including Danylo Piliaiev, Emma Anholt, Georg Lehmann, Birk Skyum, Lukas Lipp, Christian Gmeiner, Zeng Cheng, Pavel Ondračka, Karmjit Mahil and Iago Toral Quiroga for the upstream fixes included here.
 - **Lemon-Ade** for the suballocator and shader compile-time ideas.
 - **whitebelyash** (gen8 branch) for the UBWC gralloc idea.
 - **MrPurple** (purple-turnip) for the reference package layout.

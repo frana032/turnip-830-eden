@@ -100,7 +100,8 @@ EOF
 }
 
 # Stable build "frana turnip 830" (branch "stabile"): r8 plus patches/r9
-# (4 more upstream Mesa fixes, 2026-12-14). Normal variant only.
-DISPLAY_NAME="frana turnip 830" build_variant frana "" "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/r8/0*.patch "$HERE"/patches/r9/0*.patch
+# (4 upstream Mesa fixes, 2026-12-14) plus patches/r10 (4 upstream Mesa
+# fixes, 2026-12-14/15). Normal variant only.
+DISPLAY_NAME="frana turnip 830" build_variant frana "" "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/r8/0*.patch "$HERE"/patches/r9/0*.patch "$HERE"/patches/r10/0*.patch
 mv "$HERE/turnip-830-frana-$VER.zip" "$HERE/frana-turnip-830-$VER.zip"
 echo "Renamed to $HERE/frana-turnip-830-$VER.zip"
