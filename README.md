@@ -4,9 +4,9 @@ A Turnip (Mesa Vulkan) driver built for the **Eden** Switch emulator on the **Sa
 
 ## Download
 
-Get **frana-turnip-830-20261216-r10.zip** from the latest stable release, [frana turnip 830 (20261216-r10)](https://github.com/frana032/turnip-830-eden/releases/tag/frana-turnip-830-20261216-r10). It is built from the `stabile` branch.
+Get **frana-turnip-830-20261222-r11.zip** from the latest stable release, [frana turnip 830 (20261222-r11)](https://github.com/frana032/turnip-830-eden/releases/tag/frana-turnip-830-20261222-r11). It is built from the `stabile` branch.
 
-Older builds are kept for comparison: `frana-turnip-830-20261214-r9` (the previous stable), `prova-r8-20261213-r8` (the first frana turnip 830), `driver-20261212-r6` and the `prova-20261212-r7` test build.
+Older builds are kept for comparison: `frana-turnip-830-20261216-r10` (the previous stable), `frana-turnip-830-20261214-r9`, `prova-r8-20261213-r8` (the first frana turnip 830), `driver-20261212-r6` and the `prova-20261212-r7` test build.
 
 ## Install in Eden
 
@@ -44,10 +44,12 @@ The base is upstream Mesa `main` at `a169d5794bb5` (2026-12-10, 27.0.0-devel), w
 | 21 | `nir_opt_shrink_vectors`: keep phi components that an `if` condition reads, which fixes a miscompiled comparison | Mesa `6084c28` (Pavel Ondračka) |
 | 22 | NIR constant folding: fix a typo in the check that turns `txd` with zero derivatives into `txl` | Mesa `1606664` (Karmjit Mahil) |
 | 23 | Vulkan runtime: replace the rasterization order access state on each pipeline bind instead of OR-ing it, so it doesn't stay on by mistake | Mesa `6a26bd5` (Iago Toral Quiroga) |
+| 24 | SPIR-V to NIR: keep a selection's wrapper loop when any exit needs it, so a break that skips an early merge block is no longer lost and the skipped code doesn't run | Mesa `c53e5fe` (Daniel Schürmann) |
+| 25 | SPIR-V to NIR: propagate a `continue` through nested wrapper loops (switch inside switch), so code after the inner switch no longer runs before the continue | Mesa `9232a22` (Daniel Schürmann) |
 
 Patch 6 is not in this release. It made Eden prefer GMEM rendering, as a battery-saving variant, and is still in `patches/variante-gmem`.
 
-The patch files are in `patches/` (1–5), `patches/prova/` (7–8), `patches/r8/` (9–15) `patches/r9/` (16–19) and `patches/r10/` (20–23) on the `stabile` branch.
+The patch files are in `patches/` (1–5), `patches/prova/` (7–8), `patches/r8/` (9–15) `patches/r9/` (16–19), `patches/r10/` (20–23) and `patches/r11/` (24–25) on the `stabile` branch.
 
 ## Compatibility and limits
 
