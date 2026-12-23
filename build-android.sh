@@ -102,7 +102,8 @@ EOF
 # Stable build "frana turnip 830" (branch "stabile"): r8 plus patches/r9
 # (4 upstream Mesa fixes, 2026-12-14) plus patches/r10 (4 upstream Mesa
 # fixes, 2026-12-14/15) plus patches/r11 (2 upstream SPIR-V control-flow
-# fixes, 2026-12-21). Normal variant only.
-DISPLAY_NAME="frana turnip 830" build_variant frana "" "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/r8/0*.patch "$HERE"/patches/r9/0*.patch "$HERE"/patches/r10/0*.patch "$HERE"/patches/r11/0*.patch
+# fixes, 2026-12-21) plus patches/r12 (1 upstream Turnip fix for gl_DrawID
+# in multi-draw indirect on A750+/A8XX, 2026-12-22). Normal variant only.
+DISPLAY_NAME="frana turnip 830" build_variant frana "" "$HERE"/patches/0*.patch "$HERE"/patches/prova/0*.patch "$HERE"/patches/r8/0*.patch "$HERE"/patches/r9/0*.patch "$HERE"/patches/r10/0*.patch "$HERE"/patches/r11/0*.patch "$HERE"/patches/r12/0*.patch
 mv "$HERE/turnip-830-frana-$VER.zip" "$HERE/frana-turnip-830-$VER.zip"
 echo "Renamed to $HERE/frana-turnip-830-$VER.zip"
