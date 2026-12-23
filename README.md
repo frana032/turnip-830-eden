@@ -4,9 +4,9 @@ A Turnip (Mesa Vulkan) driver built for the **Eden** Switch emulator on the **Sa
 
 ## Download
 
-Get **frana-turnip-830-20261222-r11.zip** from the latest stable release, [frana turnip 830 (20261222-r11)](https://github.com/frana032/turnip-830-eden/releases/tag/frana-turnip-830-20261222-r11). It is built from the `stabile` branch.
+Get **frana-turnip-830-20261223-r12.zip** from the latest stable release, [frana turnip 830 (20261223-r12)](https://github.com/frana032/turnip-830-eden/releases/tag/frana-turnip-830-20261223-r12). It is built from the `stabile` branch.
 
-Older builds are kept for comparison: `frana-turnip-830-20261216-r10` (the previous stable), `frana-turnip-830-20261214-r9`, `prova-r8-20261213-r8` (the first frana turnip 830), `driver-20261212-r6` and the `prova-20261212-r7` test build.
+Older builds are kept for comparison: `frana-turnip-830-20261222-r11` (the previous stable), `frana-turnip-830-20261216-r10`, `frana-turnip-830-20261214-r9`, `prova-r8-20261213-r8` (the first frana turnip 830), `driver-20261212-r6` and the `prova-20261212-r7` test build.
 
 ## Install in Eden
 
@@ -46,10 +46,11 @@ The base is upstream Mesa `main` at `a169d5794bb5` (2026-12-10, 27.0.0-devel), w
 | 23 | Vulkan runtime: replace the rasterization order access state on each pipeline bind instead of OR-ing it, so it doesn't stay on by mistake | Mesa `6a26bd5` (Iago Toral Quiroga) |
 | 24 | SPIR-V to NIR: keep a selection's wrapper loop when any exit needs it, so a break that skips an early merge block is no longer lost and the skipped code doesn't run | Mesa `c53e5fe` (Daniel Schürmann) |
 | 25 | SPIR-V to NIR: propagate a `continue` through nested wrapper loops (switch inside switch), so code after the inner switch no longer runs before the continue | Mesa `9232a22` (Daniel Schürmann) |
+| 26 | Turnip: keep the VS constant invalidation when an indirect draw uploads the driver-params UBO, which fixes a wrong `gl_DrawID` in multi-draw indirect on A750+ and A8XX (Adreno 830 included) | Mesa `7f2a03c` (sergeymetallic) |
 
 Patch 6 is not in this release. It made Eden prefer GMEM rendering, as a battery-saving variant, and is still in `patches/variante-gmem`.
 
-The patch files are in `patches/` (1–5), `patches/prova/` (7–8), `patches/r8/` (9–15) `patches/r9/` (16–19), `patches/r10/` (20–23) and `patches/r11/` (24–25) on the `stabile` branch.
+The patch files are in `patches/` (1–5), `patches/prova/` (7–8), `patches/r8/` (9–15) `patches/r9/` (16–19), `patches/r10/` (20–23), `patches/r11/` (24–25) and `patches/r12/` (26) on the `stabile` branch.
 
 ## Compatibility and limits
 
